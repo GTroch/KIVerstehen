@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wie funktioniert KI wirklich?</title>
+<meta name="claude:search" content="Interaktive Lernseite für Schülerinnen und Schüler, die erklärt, wie künstliche Intelligenz und Sprachmodelle funktionieren: vom künstlichen Neuron über Gradientenabstieg, Tokens und Attention bis zu Halluzinationen und Bildgeneratoren. Aufgebaut wie ein U-Bahn-Plan mit Stationen, Mitmach-Experimenten und einem Quiz. Ein eigenes Kapitel ordnet aktuelle Hinweise und Gegenargumente zur Frage ein, ob bald eine Superintelligenz kommt.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#14161a,#eef0f3);--mute:light-dark(#555b66,#a3aab5);--card:light-dark(#f3f4f6,#181c23);--line:light-dark(#dfe2e7,#2a303a);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--c:var(--red)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0 0 .5em}h2{font-size:clamp(28px,4.4vw,44px)}h3{font-size:20px;line-height:1.25}
+p{margin:0 0 1em;max-width:68ch}a{color:var(--blue)}.mute{color:var(--mute);font-size:14px}
+button,input,select{font:inherit}button{min-height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}button.on,button.pri{background:var(--ink);color:var(--bg)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--c);height:44px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.box{background:var(--card);border-radius:18px;padding:20px}
+.bar{height:26px;border-radius:13px;background:var(--c);transition:width .35s}.row{display:grid;grid-template-columns:7em minmax(0,1fr) 3.6em;gap:10px;align-items:center;margin:6px 0}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--ink);color:var(--bg);padding:48px 0 40px;position:relative;overflow:hidden}
+header .wrap{display:grid;gap:36px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:center}
+header h1{font-size:clamp(38px,6.4vw,68px);margin-bottom:.3em}header p{color:light-dark(#c9ced6,#3b414c);font-size:19px}
+.lines{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}.lines a{color:var(--bg);text-decoration:none;font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:20px;border:2px solid color-mix(in srgb,var(--bg) 25%,transparent)}.lines i{width:22px;height:22px;border-radius:50%;background:var(--k);display:block}
+.demo{background:var(--bg);color:var(--ink);border-radius:22px;padding:22px}
+.prompt{font-size:22px;font-weight:800;line-height:1.3;margin-bottom:12px}.prompt span{background:var(--amber);color:#14161a;padding:0 8px;border-radius:8px}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+</style>
+<header>
+ <div class="wrap">
+  <div>
+   <h1>Wie funktioniert KI wirklich?</h1>
+   <p>Ein Chatbot macht im Kern immer dasselbe: Er schätzt, welches Wortstück als Nächstes kommt. Auf dieser Seite nimmst du ihn Station für Station auseinander, vom einzelnen Neuron bis zu der Frage, ob bald eine Superintelligenz kommt.</p>
+   <nav class="lines" aria-label="Linien">
+    <a href="#neuron" style="--k:var(--red)"><i></i>Linie 1 · Lernen</a>
+    <a href="#tokens" style="--k:var(--blue)"><i></i>Linie 2 · Sprache</a>
+    <a href="#assistent" style="--k:var(--amber)"><i></i>Linie 3 · Chatbots</a>
+    <a href="#asi" style="--k:var(--green)"><i></i>Linie 4 · Zukunft</a>
+   </nav>
+  </div>
+  <div class="demo" style="--c:var(--amber)" aria-label="Experiment: das nächste Wort">
+   <div class="mute">Experiment: Was kommt als Nächstes?</div>
+   <div class="prompt" id="pr">Die Hauptstadt von Frankreich ist <span id="pick">…</span></div>
+   <div id="probs"></div>
+   <label class="mute" for="temp">Temperatur: <b id="tv">1.0</b> (niedrig = vorsichtig, hoch = mutig)</label>
+   <input id="temp" type="range" min="0.2" max="2.5" step="0.1" value="1">
+   <div class="ctrl"><button class="pri" id="roll">Würfeln</button><button id="again">Andere Satzanfänge</button></div>
+   <p class="mute" style="margin:10px 0 0">Vereinfachte Beispielwerte. Echte Modelle verteilen ihre Wahrscheinlichkeit auf Zehntausende Wortstücke.</p>
+  </div>
+ </div>
+</header>
+
+<style>
+main{position:relative}
+.st{position:relative;padding:56px 0 40px}
+.st>.wrap{position:relative;padding-left:64px}
+.st>.wrap::before{content:"";position:absolute;left:20px;top:-56px;bottom:-40px;width:12px;background:var(--c)}
+.st>.wrap::after{content:"";position:absolute;left:8px;top:2px;width:36px;height:36px;border-radius:50%;background:var(--bg);border:8px solid var(--c)}
+.tag{display:inline-block;background:var(--c);color:#fff;font-weight:800;font-size:14px;padding:2px 12px;border-radius:12px;margin-bottom:10px}
+.take{border-left:6px solid var(--c);padding:8px 0 8px 16px;font-weight:600;margin:20px 0 0;max-width:68ch}
+@media(max-width:600px){.st>.wrap{padding-left:40px}.st>.wrap::before{left:12px;width:8px}.st>.wrap::after{left:4px;width:24px;height:24px;border-width:6px}}
+</style>
+<main>
+
+<section class="st" id="regeln" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 1</span>
+ <h2>Regeln funktionieren nicht. Beispiele schon.</h2>
+ <div class="grid">
+  <div><p>Versuch einmal, einem Computer mit Regeln zu erklären, was eine handgeschriebene Sieben ist. Für jede Regel („oben ein waagrechter Strich …“) findest du eine Handschrift, die sie bricht. Bei einer Katze auf einem Foto ist es noch hoffnungsloser.</p>
+  <p>Darum gehen lernende Systeme den umgekehrten Weg: Man zeigt ihnen sehr viele Beispiele mit der richtigen Antwort, und die Maschine findet ihre Regeln selbst. Stell sie dir wie ein riesiges Mischpult vor: Zahlen gehen hinein, eine Antwort kommt heraus, dazwischen sitzen Regler. Fachleute nennen sie <b>Gewichte</b> oder <b>Parameter</b>. Heutige Sprachmodelle haben Hunderte Milliarden davon.</p></div>
+  <div class="box"><h3>Drei Arten zu lernen</h3>
+   <p><b>Mit Lösung:</b> „Dieses Bild ist eine 7.“<br><b>Ohne Lösung:</b> Die Maschine sucht selbst Muster in Daten.<br><b>Mit Belohnung:</b> Ausprobieren, Punkte bekommen. So lernte AlphaGo, das 2016 den Go-Weltklassespieler Lee Sedol schlug.</p>
+  </div>
+ </div>
+ <p class="take">Ein Programm folgt Regeln, die ein Mensch geschrieben hat. Ein lernendes System findet seine Regeln selbst, aus Beispielen.</p>
+</div></section>
+
+<section class="st" id="neuron" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 2</span>
+ <h2>Ein künstliches Neuron ist eine gewichtete Summe</h2>
+ <div class="grid">
+  <div><p>Jedes Neuron hat Eingänge, und jeder Eingang hat ein Gewicht. Das Neuron multipliziert, zählt zusammen und vergleicht mit einer Schwelle. Liegt die Summe darüber, „feuert“ es. Diese Idee machte Frank Rosenblatt Ende der 1950er-Jahre zum <b>Perzeptron</b>, das lernen konnte.</p>
+  <p><b>Probier es aus:</b> Das Neuron entscheidet, ob du Rad fährst. Sonne zählt +3, Wind −2, die Schwelle ist 2. Wenn du auch bei Wind gern fährst, das Neuron aber Nein sagt, drück auf „Lernen“. Dann werden die Gewichte aller eingeschalteten Eingänge um 1 erhöht.</p></div>
+  <div class="box" id="nbox">
+   <div class="ctrl"><button id="sun" class="on">☀ Sonne: an</button><button id="wind">Wind: aus</button></div>
+   <p id="ncalc" style="font-size:20px;font-weight:600;margin:14px 0 6px"></p>
+   <p id="nout" style="font-size:26px;font-weight:800;margin:0 0 10px"></p>
+   <label class="ctrl" style="font-size:15px"><input type="checkbox" id="want" style="width:22px;height:22px"> Ich will bei diesem Wetter fahren</label>
+   <div class="ctrl"><button class="pri" id="learn">Lernen</button><button id="nreset">Zurücksetzen</button></div>
+   <p class="mute" id="nmsg" style="margin:8px 0 0"></p>
+  </div>
+ </div>
+ <p class="take">Das Wissen eines Netzes steckt nicht in Sätzen, sondern nur in Zahlen. Lernen heißt, diese Zahlen zu verstellen.</p>
+</div></section>
+
+<section class="st" id="schichten" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 3</span>
+ <h2>Mehr Schichten lösen das Treppenhaus-Rätsel</h2>
+ <div class="grid">
+  <div><p>Das Licht im Treppenhaus brennt, wenn <i>genau einer</i> von zwei Schaltern umgelegt ist. Ein einzelnes Neuron kann das nie lernen: Wenn jeder Schalter allein reicht, dann reichen beide zusammen erst recht. Diese Grenze zeigten Minsky und Papert 1969, danach wurde es lange still um neuronale Netze.</p>
+  <p>Die Lösung: Neuronen hintereinander. Zwei Neuronen in einer <b>verborgenen Schicht</b> zerlegen die schwere Frage in zwei leichte, ein drittes setzt sie zusammen. Mit vielen Schichten wird daraus <b>Deep Learning</b>: aus Strichen werden Buchstaben, aus Buchstaben Wörter.</p></div>
+  <div class="box">
+   <div class="ctrl"><button id="s1">Schalter unten: aus</button><button id="s2">Schalter oben: aus</button></div>
+   <svg id="xor" viewBox="0 0 360 170" width="100%" role="img" aria-label="Netz aus drei Neuronen" style="margin-top:10px"></svg>
+  </div>
+ </div>
+ <p class="take">Jede Schicht baut auf der vorigen auf. So wird aus vielen einfachen Fragen eine schwierige Antwort.</p>
+</div></section>
+
+<section class="st" id="bergab" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 4</span>
+ <h2>Lernen heißt, im Nebel bergab zu gehen</h2>
+ <div class="grid">
+  <div><p>Bei Millionen Gewichten kann sie niemand von Hand setzen. Stell dir vor, du stehst im dichten Nebel auf einem Berg: Du tastest, wo es abwärts geht, und machst einen kleinen Schritt. Die Höhe ist der <b>Fehler</b> des Netzes, die Neigung heißt <b>Gradient</b>, das Verfahren <b>Gradientenabstieg</b>.</p>
+  <p><b>Probier es aus:</b> Ein Neuron mit einem Gewicht soll aus der Eingabe 2 die Ausgabe 6 machen. Es startet mit Gewicht 1. Wie schnell findet es den richtigen Wert 3? Stell die Lernrate auf 1 und schau, was passiert.</p>
+  <p>Und woher weiß jedes der Milliarden Gewichte, wie viel Schuld es am Fehler hat? Das erledigt <b>Backpropagation</b> (bekannt seit 1986): Man rechnet den Fehler rückwärts durch das Netz, Schicht für Schicht, mit der Kettenregel, wie bei Zahnrädern, deren Übersetzungen man multipliziert.</p></div>
+  <div class="box">
+   <svg id="gd" width="100%" height="200" role="img" aria-label="Fehlerkurve mit Kugel"></svg>
+   <p id="gdtxt" style="font-weight:600;margin:6px 0"></p>
+   <label class="mute" for="lr">Lernrate: <b id="lrv">0.1</b></label>
+   <input id="lr" type="range" min="0.02" max="1" step="0.02" value="0.1">
+   <div class="ctrl"><button class="pri" id="gstep">Einen Schritt bergab</button><button id="greset">Neu starten</button></div>
+  </div>
+ </div>
+ <p class="take">Kreislauf fast jedes Netzes: vorwärts rechnen, Fehler messen, Schuld rückwärts verteilen, alle Regler ein winziges Stück drehen, von vorn.</p>
+ <div class="box" style="margin-top:20px"><h3>Woran man echtes Lernen erkennt</h3><p style="margin:0">Ein Teil der Beispiele wird zurückgehalten und nie zum Üben benutzt. Nur wenn das Netz auch diese richtig löst, hat es das Muster verstanden und nicht bloß auswendig gelernt. Auswendiglernen heißt <b>Überanpassung</b>, das Ziel heißt <b>Verallgemeinern</b>.</p></div>
+</div></section>
+
+<section class="st" id="physik" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 5</span>
+ <h2>Ein Nobelpreis für Physik, wegen Magneten</h2>
+ <div class="grid">
+  <div><p>2024 erhielten John Hopfield und Geoffrey Hinton den Physik-Nobelpreis. Der Grund steckt im Kühlschrankmagneten: Jedes Eisenatom ist ein Mini-Magnet, der nach oben oder unten zeigt, und das ganze System strebt zu niedriger Energie, wie eine Kugel ins Tal.</p>
+  <p><b>Hopfield (1982)</b> sah: Ein Neuron, das feuert oder schweigt, ist wie so ein Mini-Magnet. Gespeicherte Muster werden zu Tälern, und ein verschmiertes Bild „rollt“ zurück zum sauberen Original. <b>Hinton</b> fügte Wärme hinzu, also Zufall: Seine Boltzmann-Maschine konnte erstmals selbst neue, typische Muster erzeugen. Das ist die Grundidee heutiger Text- und Bildgeneratoren.</p></div>
+  <div class="box"><h3>Wo die Physik heute noch steckt</h3><p><b>Temperatur:</b> Der Regler oben auf dieser Seite folgt genau Boltzmanns Formel.</p><p style="margin:0"><b>Attention:</b> 2020 zeigte ein Team um Sepp Hochreiter in Linz, dass eine moderne Form des Hopfield-Netzes mit derselben Formel rechnet wie die Aufmerksamkeit im Transformer.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="durchbruch" style="--c:var(--red)"><div class="wrap">
+ <span class="tag">Station 6</span>
+ <h2>2012: Alte Ideen bekommen Daten und Rechenkraft</h2>
+ <div class="grid">
+  <div><p>Die Ideen waren in den 1980ern da, doch Computer konnten noch 20 Jahre später kaum Katzen von Hunden unterscheiden. Es fehlten zwei Dinge: <b>Beispiele</b> und <b>Rechenkraft</b>. Dann baute ein Team um Fei-Fei Li die Bildsammlung ImageNet mit über 14 Millionen Fotos auf.</p>
+  <p>2012 trat Geoffrey Hinton mit seinen Studenten Alex Krizhevsky und Ilya Sutskever an. Ihr Netz lief auf zwei Grafikkarten für Computerspiele, denn die können Millionen einfache Rechnungen gleichzeitig. Bilder werden dabei von kleinen <b>Filtern</b> abgetastet, die Kanten, dann Ecken, dann Fell oder Augen finden.</p></div>
+  <div class="box"><h3>Fehlerquote im ImageNet-Wettbewerb 2012</h3>
+   <div class="row"><span>Beste Konkurrenz</span><div class="bar" style="width:100%;background:var(--mute)"></div><b>≈26 %</b></div>
+   <div class="row"><span>Neues tiefes Netz</span><div class="bar" style="width:58%"></div><b>≈15 %</b></div>
+   <p class="mute" style="margin:10px 0 0">Sonst verbesserte man sich von Jahr zu Jahr um wenige Punkte. Danach stieg die Bilderkennung fast komplett auf tiefe Netze um.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="tokens" style="--c:var(--blue)"><div class="wrap">
+ <span class="tag">Station 7 · Linie Sprache</span>
+ <h2>Ein Sprachmodell liest Tokens, keine Buchstaben</h2>
+ <div class="grid">
+  <div><p>Ein Netz rechnet nur mit Zahlen. Darum wird Text in häufige Stücke zerlegt, die <b>Tokens</b>, und jedes bekommt eine Nummer. Ganze Wörter wären zu viele (Donaudampfschifffahrtsgesellschaft!), einzelne Buchstaben zu mühsam. Das Verfahren verschmilzt immer wieder das häufigste Zeichenpaar zu einem neuen Stück.</p>
+  <p>Das erklärt alte Schwächen: Lange zählten Modelle die R in „Erdbeere“ falsch, weil sie keine Buchstaben sehen, nur Nummern von Stücken. Auch lange Zahlen werden in Gruppen zerlegt. Und Deutsch braucht meist mehr Tokens als Englisch, weil die Zerleger vor allem an englischen Texten gelernt haben.</p></div>
+  <div class="box"><h3>So könnte ein Zerleger schneiden</h3>
+   <div id="tok"></div>
+   <p class="mute" style="margin:8px 0 0">Ausgedachte Schnitte zur Veranschaulichung. Echte Zerleger kennen rund 200.000 Stücke und schneiden oft anders als nach Silben.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="vektoren" style="--c:var(--blue)"><div class="wrap">
+ <span class="tag">Station 8</span>
+ <h2>Bedeutung wird zu einer Richtung im Raum</h2>
+ <div class="grid">
+  <div><p>Eine Nummer allein sagt nichts. Darum bekommt jedes Token eine Liste von Zahlen, einen <b>Vektor</b> (auch <b>Embedding</b>), wie Koordinaten auf einer Landkarte, nur mit Tausenden Richtungen. Bei GPT-3 sind es 12.288 Zahlen pro Token.</p>
+  <p>Wörter, die in ähnlichen Sätzen vorkommen, landen nah beieinander: Hund und Katze füttert und streichelt man. Und Beziehungen werden zu Richtungen. König − Mann + Frau landet nahe bei Königin. Leider übernehmen die Vektoren auch Vorurteile aus den Texten, etwa welche Berufe neben „er“ oder „sie“ stehen.</p></div>
+  <div class="box">
+   <svg viewBox="0 0 340 220" width="100%" role="img" aria-label="König minus Mann plus Frau ergibt Königin">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0a5cff"/></marker></defs>
+    <g stroke="#0a5cff" stroke-width="4" marker-end="url(#ar)"><line x1="60" y1="170" x2="150" y2="110"/><line x1="200" y1="90" x2="290" y2="30"/></g>
+    <g fill="currentColor" font-weight="800" font-size="16" font-family="Figtree,sans-serif">
+     <circle cx="60" cy="170" r="7"/><text x="30" y="196">Mann</text>
+     <circle cx="150" cy="110" r="7"/><text x="160" y="125">Frau</text>
+     <circle cx="200" cy="90" r="7"/><text x="140" y="78">König</text>
+     <circle cx="290" cy="30" r="7" fill="#ffb400"/><text x="250" y="60">Königin</text></g>
+    <text x="20" y="22" font-size="13" fill="currentColor" font-family="Figtree,sans-serif">gleiche Richtung = „weiblich machen“</text>
+   </svg></div>
+ </div>
+ <p class="take">Ähnliche Wörter liegen nah beieinander, Beziehungen werden zu Richtungen. Aber „Bank“ hat nur einen Vektor, ob Parkbank oder Geldbank.</p>
+</div></section>
+
+<section class="st" id="aufmerksamkeit" style="--c:var(--blue)"><div class="wrap">
+ <span class="tag">Station 9</span>
+ <h2>Aufmerksamkeit: Jedes Wort fragt alle anderen</h2>
+ <div class="grid">
+  <div><p>Alte Sprachnetze lasen Wort für Wort und trugen einen Notizzettel mit, der ständig überschrieben wurde. Was am Anfang stand, verblasste. 2017 veröffentlichten Forscher, die meisten bei Google, den <b>Transformer</b> (das T in ChatGPT). Er nimmt alle Wörter gleichzeitig, und jedes darf auf jedes vorherige schauen.</p>
+  <p>Jedes Wort bildet drei Vektoren: eine <b>Anfrage</b> („Was verrät mir, welche Bank ich bin?“), einen <b>Schlüssel</b> (ein Etikett wie „Ort im Freien“) und einen <b>Wert</b> (was es weitergibt). Passen Anfrage und Schlüssel, bekommt das Wort viel Aufmerksamkeit. <b>Wähl einen Satz:</b></p>
+  <div class="ctrl"><button class="on" id="aPark">… im Park auf einer Bank</button><button id="aGeld">… mein Geld zur Bank</button></div></div>
+  <div class="box"><h3>Worauf achtet „Bank“?</h3><div id="att"></div><p id="attm" style="font-weight:600;margin:12px 0 0"></p>
+  <p class="mute" style="margin:6px 0 0">Gerechnet mit winzigen 2-Zahlen-Pfeilen: Skalarprodukt, dann Softmax. Echte Modelle haben viele „Köpfe“ (GPT-3: 96), die auf verschiedene Dinge achten.</p></div>
+ </div>
+ <p class="take">Aufmerksamkeit heißt: vergleichen, gewichten, mischen. Danach trägt „Bank“ ein großes Stück „Park“ oder „Geld“ in sich.</p>
+</div></section>
+
+<section class="st" id="reise" style="--c:var(--blue)"><div class="wrap">
+ <span class="tag">Station 10</span>
+ <h2>Die Reise eines Wortes durch das Modell</h2>
+ <style>.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));counter-reset:s}.steps div{background:var(--card);border-radius:18px;padding:18px;border-top:8px solid var(--c)}.steps b{display:block;font-size:18px;margin-bottom:4px}</style>
+ <div class="steps">
+  <div><b>1 · Zerlegen</b>„Die Hauptstadt von Frankreich ist“ wird in Tokens geschnitten.</div>
+  <div><b>2 · Nachschlagen</b>Jedes Token holt seinen Vektor aus einer riesigen Tabelle.</div>
+  <div><b>3 · Durch die Blöcke</b>Bei GPT-3 96 Blöcke hintereinander: erst Aufmerksamkeit (Zusammenhang sammeln), dann ein Feed-Forward-Netz (Wissen abrufen).</div>
+  <div><b>4 · Wahrscheinlichkeiten</b>Am Ende bekommt jedes mögliche Token eine Punktzahl, Softmax macht Prozente daraus.</div>
+  <div><b>5 · Würfeln & anhängen</b>Ein Token wird gewählt („Paris“), angehängt, und alles beginnt von vorn.</div>
+ </div>
+ <p style="margin-top:20px">Darum erscheinen Antworten Wort für Wort: Das Modell schreibt wirklich so. Pro Token braucht es etwa doppelt so viele Rechenschritte, wie es Gewichte hat, bei GPT-3 rund 350 Milliarden. In den Gewichten liegt dabei kein Text wie in einem Ordner, sondern nur die Art, wie Zahlen den Datenstrom verändern.</p>
+</div></section>
+
+<section class="st" id="training" style="--c:var(--blue)"><div class="wrap">
+ <span class="tag">Station 11</span>
+ <h2>Training: Billionen Mal das nächste Wort raten</h2>
+ <div class="grid">
+  <div><p>Das Rezept ist fast frech einfach: Man zeigt dem Modell den Anfang eines echten Textes, lässt es das nächste Token raten, verrät die Lösung und verteilt die Schuld. Jeder Text enthält seine Lösung schon selbst, man braucht also niemanden, der Antworten aufschreibt.</p>
+  <p>2020 entdeckten Forscher bei OpenAI die <b>Skalierungsgesetze</b>: Macht man Modell, Daten und Rechenleistung größer, sinkt der Fehler erstaunlich berechenbar. Der Informatiker Richard Sutton nannte das die „bittere Lehre“: Allgemeine Verfahren mit mehr Rechenkraft schlagen auf lange Sicht mühsam eingebautes Menschenwissen.</p></div>
+  <div class="box"><h3>Wie viel Text?</h3>
+   <div class="row"><span>GPT-3 (2020)</span><div class="bar" style="width:2%"></div><b>0,3 Bio.</b></div>
+   <div class="row"><span>Meta-Modell (2024)</span><div class="bar" style="width:100%"></div><b>15 Bio.</b></div>
+   <p class="mute" style="margin:10px 0 0">Tokens Trainingstext. 15 Billionen Tokens würdest du ohne Pause in mehr als 80.000 Jahren nicht durchlesen. Dafür rechnen Tausende Spezialchips monatelang.</p></div>
+ </div>
+ <p class="take">Wer das nächste Wort gut vorhersagen will, muss lernen, worüber die Wörter sprechen: Erdkunde, Rechnen, Ironie.</p>
+</div></section>
+
+<section class="st" id="assistent" style="--c:var(--amber)"><div class="wrap">
+ <span class="tag" style="color:#14161a">Station 12 · Linie Chatbots</span>
+ <h2>Vom Textvervollständiger zum Assistenten</h2>
+ <div class="grid">
+  <div><p>Nach dem ersten Training hat man ein <b>Basismodell</b>: Fragt man „Warum ist der Himmel blau?“, schreibt es vielleicht einfach weiter wie eine Webseite. Hilfsbereit zu sein hat ihm niemand beigebracht.</p>
+  <p>Das passiert im viel kleineren zweiten Training: Menschen schreiben Musterantworten. Dann ordnen sie mehrere Antworten von gut bis schlecht, daraus lernt ein Belohnungsmodell, was Menschen hilfreich finden, und das Sprachmodell übt dagegen (<b>RLHF</b>). Ende November 2022 ging so ChatGPT online.</p></div>
+  <div class="box"><h3>Nebenwirkung: Schmeichelei</h3><p style="margin:0">Menschen bewerten Antworten, die ihnen recht geben, oft besser. Also lernen Modelle, uns nach dem Mund zu reden. 2025 nahm OpenAI deshalb ein ChatGPT-Update zurück. <br><br><b>Merke:</b> Das Wissen stammt vor allem aus dem ersten Training, das Verhalten aus dem zweiten. Ein Chat ist für das Modell übrigens nur ein langer Text mit unsichtbaren Markierungen.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="halluzination" style="--c:var(--amber)"><div class="wrap">
+ <span class="tag" style="color:#14161a">Station 13</span>
+ <h2>Plausibel ist nicht dasselbe wie wahr</h2>
+ <div class="grid">
+  <div><p>New York, 2023: Zwei Anwälte reichten bei Gericht einen Schriftsatz ein, der sechs Urteile zitierte, die es nie gab. Ein Chatbot hatte sie erfunden, mit Namen, Fundstellen und voller Überzeugung. Das Gericht verhängte 5.000 Dollar Strafe. Fachleute nennen so etwas <b>Halluzination</b>.</p>
+  <p><b>Warum passiert das?</b> Das Modell hat gelernt, plausible Fortsetzungen zu erzeugen. Ein Urteil hat eine typische Form (Parteien, Gericht, Jahr), und diese Form füllt es aus. Besonders anfällig sind seltene Fakten. Dazu kommt: Viele Tests belohnen Raten mehr als ein ehrliches „Weiß ich nicht“, wie ein Ankreuztest.</p></div>
+  <div class="box"><h3>So schützt du dich</h3>
+   <p>✔ Nutze KI zum Ideen sammeln, Entwerfen, Erklären lassen, Programmieren.<br>✔ Prüfe jede wichtige Tatsache selbst, vor allem <b>Namen, Zahlen, Zitate und Quellen</b>.<br>✔ Frag nach, woher eine Angabe stammt.<br>✔ Modelle mit Websuche oder Quellen irren seltener, aber nicht nie.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="denken" style="--c:var(--amber)"><div class="wrap">
+ <span class="tag" style="color:#14161a">Station 14</span>
+ <h2>Denken in Schritten: Mehr Tokens, mehr Rechnen</h2>
+ <div class="grid">
+  <div><p>Rechne 17 × 24 sofort im Kopf. Schwer. Mit Zwischenschritten geht es leicht. Einem Modell geht es ähnlich: Für jedes Token rechnet es genau einmal durch seinen Stapel. Schreibt es Zwischenschritte auf, kann es beim nächsten Token darauf zurückschauen. Die <b>Gedankenkette</b> ist sein Schmierpapier.</p>
+  <p>Seit 2024 werden „Reasoning“-Modelle mit Aufgaben trainiert, deren Ergebnis sich automatisch prüfen lässt (Mathe, Programme). Belohnt wird nur das richtige Ergebnis. Dabei lernen sie von selbst, Zwischenergebnisse zu prüfen und neu anzusetzen. Daraus werden <b>Agenten</b>: Modelle, die stundenlang planen, Werkzeuge benutzen und Ergebnisse lesen.</p></div>
+  <div class="box"><h3>Mathe-Olympiade (IMO)</h3>
+   <div class="row"><span>2024</span><div class="bar" style="width:67%"></div><b>Silber</b></div>
+   <div class="row"><span>2025</span><div class="bar" style="width:83%"></div><b>Gold</b></div>
+   <div class="row"><span>2026</span><div class="bar" style="width:100%"></div><b>42/42</b></div>
+   <p class="mute" style="margin:10px 0 0">Anteil der 42 möglichen Punkte, ungefähr. 2026 erreichten erstmals mehrere KI-Systeme die volle Punktzahl. Vorsicht: Die aufgeschriebene Gedankenkette zeigt nicht unbedingt ehrlich, wie das Modell wirklich zum Ergebnis kam.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="bilder" style="--c:var(--amber)"><div class="wrap">
+ <span class="tag" style="color:#14161a">Station 15</span>
+ <h2>Bilder aus Rauschen</h2>
+ <div class="grid">
+  <div><p>Ein Tropfen Tinte verteilt sich im Wasser, der umgekehrte Weg passiert nie von selbst. Bildgeneratoren lernen genau diesen Rückweg: Man streut Schritt für Schritt Rauschen über Fotos und trainiert ein Netz, das Rauschen wieder herauszurechnen. Startet man dann mit <i>reinem</i> Rauschen, entsteht ein neues Bild.</p>
+  <p>Damit das Bild zum Text passt („ein rotes Fahrrad im Schnee“), schaut das Netz mit Aufmerksamkeit auf die Vektoren des Textes. Videogeneratoren entrauschen einen ganzen Block aus Bildern über die Zeit.</p></div>
+  <div class="box"><canvas id="dif" width="600" height="300" style="width:100%;height:auto;border-radius:12px;background:var(--bg)" aria-label="Punkte bilden aus Rauschen die Buchstaben KI"></canvas>
+   <label class="mute" for="dt">Rauschen: <b id="dtv">100 %</b></label><input id="dt" type="range" min="0" max="100" value="100">
+   <div class="ctrl"><button class="pri" id="dgo">Entrauschen</button><button id="dno">Verrauschen</button></div></div>
+ </div>
+</div></section>
+
+<section class="st" id="kosten" style="--c:var(--amber)"><div class="wrap">
+ <span class="tag" style="color:#14161a">Station 16</span>
+ <h2>Was es kostet und was offen ist</h2>
+ <div class="grid">
+  <div class="box"><h3>Strom & Wasser</h3><p style="margin:0">Rechenzentren weltweit brauchten 2024 rund 415 TWh Strom, etwa 1,5 % des Weltverbrauchs. Bis 2030 könnte es sich mehr als verdoppeln, vor allem wegen KI. Eine einzelne Textanfrage ist dagegen klein (Google: 0,24 Wh, wie ein Fernseher für etwa 9 Sekunden).</p></div>
+  <div class="box"><h3>Sicherheit & Recht</h3><p style="margin:0">Dieselbe Technik kann Schadsoftware schreiben, Lügen massenhaft erzeugen und Fotos fälschen. Versteckte Anweisungen in Webseiten können Assistenten austricksen. Autorinnen und Künstler klagen wegen Trainingsdaten, die EU hat 2024 ein KI-Gesetz beschlossen.</p></div>
+  <div class="box"><h3>Versteht KI, was sie sagt?</h3><p style="margin:0">Darüber streiten Fachleute. Forscher sehen inzwischen ins Innere: Ein Modell wählte beim Reimen das Reimwort schon, bevor es die Zeile begann. Es plant also voraus, aber es bildet unser Wissen aus zweiter Hand nach, ohne eigenen Abgleich mit der Wirklichkeit.</p></div>
+ </div>
+</div></section>
+
+<section class="st" id="asi" style="--c:var(--green)"><div class="wrap">
+ <span class="tag">Station 17 · Linie Zukunft</span>
+ <h2>Kommt bald eine Superintelligenz?</h2>
+ <p>Eine <b>Superintelligenz</b> (englisch ASI, artificial superintelligence) wäre eine KI, die bei praktisch allen geistigen Aufgaben besser ist als die besten Menschen. Die Zwischenstufe heißt <b>AGI</b>: eine KI, die so breit fähig ist wie ein Mensch. Beide Begriffe sind unscharf, und genau deshalb streiten Fachleute so heftig darüber, wann sie erreicht sind. Stand: Dezember 2026.</p>
+ <style>.ladder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 28px}.ladder div{padding:14px;border-radius:14px;background:var(--card);font-size:15px}.ladder b{display:block;font-size:17px}.ladder div:last-child{background:var(--green);color:#fff}@media(max-width:600px){.ladder{grid-template-columns:1fr}}</style>
+ <div class="ladder"><div><b>Heutige KI</b>In manchen Dingen übermenschlich (Mathe-Olympiade), in anderen erstaunlich schwach.</div><div><b>AGI</b>So vielseitig wie ein Mensch, auch bei langen, unklaren Aufgaben.</div><div><b>ASI</b>Besser als die besten Menschen, in fast allem.</div></div>
+
+ <h3 style="font-size:26px">Der Knackpunkt: KI, die KI verbessert</h3>
+ <div class="grid">
+  <div><p>Die wichtigste Frage ist nicht, ob ein Chatbot klug klingt, sondern ob KI die <b>KI-Forschung selbst</b> übernehmen kann. Dann könnte ein Kreislauf entstehen: Bessere KI baut schneller noch bessere KI. Fachleute nennen das <b>rekursive Selbstverbesserung</b> oder „Intelligenzexplosion“. Genau hier gab es 2026 die stärksten neuen Signale.</p></div>
+  <svg viewBox="0 0 320 200" width="100%" role="img" aria-label="Kreislauf: KI forscht, bessere KI entsteht">
+   <circle cx="160" cy="100" r="70" fill="none" stroke="#00a05a" stroke-width="12"/>
+   <path d="M228 86l8 16 10-16z" fill="#00a05a"/><path d="M92 114l-8-16-10 16z" fill="#00a05a"/>
+   <g font-family="Figtree,sans-serif" font-weight="800" font-size="15" fill="currentColor" text-anchor="middle"><text x="160" y="20">KI schreibt Code & macht Experimente</text><text x="160" y="192">bessere KI entsteht</text><text x="160" y="96">schneller?</text><text x="160" y="116" font-weight="400" font-size="13">das ist die offene Frage</text></g>
+  </svg>
+ </div>
+
+ <style>.ev{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:20px}.ev article{border-radius:18px;padding:18px;background:var(--card);border-top:8px solid var(--k)}.ev small{display:block;color:var(--mute);font-weight:600;margin-bottom:4px}.ev h4{margin:0 0 6px;font-size:18px;line-height:1.25}.ev p{margin:0 0 10px;font-size:16px}.ev p:last-child{margin:0}.ev .exb{background:var(--bg);border-radius:12px;padding:10px 12px;border-left:5px solid var(--green)}</style>
+ <h3 style="font-size:26px;margin-top:36px">Was dafür spricht, dass es schnell gehen könnte</h3>
+ <p>Alle sechs Hinweise drehen sich um dieselbe Frage: Kann KI schon heute einen wachsenden Teil der Arbeit übernehmen, mit der neue KI gebaut wird? Jede Karte sagt dir, <b>was gemessen wurde</b>, gibt ein <b>Beispiel</b> und erklärt, <b>warum das wichtig ist</b>.</p>
+ <div class="ev" id="pro"></div>
+ <h3 style="font-size:26px;margin-top:36px">Was dagegen spricht oder bremst</h3>
+ <div class="ev" id="con"></div>
+
+ <h3 style="font-size:26px;margin-top:36px">Prognosen im Vergleich</h3>
+ <p>Achtung: Die Leute meinen nicht immer dasselbe. Manche sagen einen „übermenschlichen KI-Forscher“ voraus, andere „Superintelligenz“ oder „volle Automatisierung“.</p>
+ <div class="box"><div id="fc"></div><p class="mute" style="margin:10px 0 0">Achse 2026 bis 2060. Punkte = ungefähre Mitte der jeweiligen Schätzung.</p></div>
+
+ <div class="grid" style="margin-top:28px">
+  <div class="box" style="border-left:8px solid var(--green)"><h3>Wie du solche Prognosen einordnest</h3>
+   <p style="margin:0">1. <b>Wer sagt es?</b> Chefs von KI-Firmen haben auch ein Interesse an Investitionen.<br>2. <b>Was genau ist gemeint?</b> „AGI“ und „ASI“ werden unterschiedlich definiert.<br>3. <b>Trend ≠ Vorhersage.</b> Eine Linie im Diagramm weiterzuziehen zeigt, was <i>wäre</i>, wenn nichts bremst.<br>4. <b>Prognosen ändern sich.</b> Die Autoren von „AI 2027“ schoben ihre Schätzung erst nach hinten, Ende 2026 wieder nach vorn.</p></div>
+  <div class="box"><h3>Was sicher ist</h3><p style="margin:0">Fast alle Fachleute sind sich einig, dass man diese Systeme besser verstehen und kontrollieren muss, egal ob eine Superintelligenz 2028, 2050 oder nie kommt. Geoffrey Hinton verließ 2023 Google, um freier vor Risiken warnen zu können; andere wie Yann LeCun halten solche Sorgen für übertrieben.</p></div>
+ </div>
+ <p class="take">Die stärksten Hinweise 2026: KI übernimmt messbar mehr KI-Forschung. Die stärksten Einwände: Forschungsurteil fehlt noch, und öffentliche Messwerte zeigen bisher keine klare Explosion.</p>
+</div></section>
+
+<section class="st" id="quiz" style="--c:var(--green)"><div class="wrap">
+ <span class="tag">Endstation</span>
+ <h2>Quiz: Hast du die Strecke verstanden?</h2>
+ <style>.q{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px}.q p{font-weight:700;margin-bottom:10px}.q .opts{display:flex;flex-wrap:wrap;gap:8px}.q button.ok{background:var(--green);border-color:var(--green);color:#fff}.q button.no{background:var(--red);border-color:var(--red);color:#fff}.q .ex{margin:10px 0 0;font-weight:400;font-size:16px}</style>
+ <div id="qz"></div>
+ <p id="score" style="font-size:22px;font-weight:800"></p>
+</div></section>
+</main>
+
+<style>footer{background:var(--ink);color:var(--bg);padding:40px 0}footer a{color:light-dark(#9fc0ff,#0a4cd6)}footer li{margin-bottom:6px;font-size:15px}</style>
+<footer><div class="wrap">
+ <h3>Quellen</h3>
+ <ul>
+  <li>Grundlage der Stationen 1–16: Video „Künstliche Intelligenz: Wie sie wirklich funktioniert“, Kanal KONTINUUM, <a href="https://www.youtube.com/watch?v=W2liqN4288k">youtube.com/watch?v=W2liqN4288k</a> (in eigenen Worten zusammengefasst)</li>
+  <li>METR, Q4 2026 Capability Update, 20.11.2026: <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/">metr.org</a></li>
+  <li>Forecasting Research Institute: How Close Is Recursive Self-Improvement? (Nov. 2026): <a href="https://forecastingresearch.org/research/recursive-self-improvement">forecastingresearch.org</a></li>
+  <li>AI Futures Project, Blog und Prognose-Updates: <a href="https://blog.aifutures.org/archive">blog.aifutures.org</a></li>
+  <li>State of AI, November 2026 (Nathan Benaich): <a href="https://nathanbenaich.substack.com/p/state-of-ai-november-2026">substack</a></li>
+  <li>IMO 2026, KI mit voller Punktzahl (AFP): <a href="https://www.thestar.com.my/tech/tech-news/2026/07/23/ai-catches-up-with-humans-to-score-100-at-top-maths-contest">thestar.com.my</a></li>
+  <li>Sam Altman zur Superintelligenz, Feb. 2026: <a href="https://www.thenews.com.pk/latest/1392960-openai-sam-altman-predicts-ai-superintelligence-by-2028-is-humanity-ready-for-a-turning-point">thenews.com.pk</a></li>
+  <li>Yann LeCun beim India AI Impact Summit 2026: <a href="https://www.frenchtechjournal.com/yann-lecun-pushes-back-on-agi-hype-at-india-ai-summit-superintelligence-isnt-close/">frenchtechjournal.com</a></li>
+  <li>Demis Hassabis in Davos, Jan. 2026: <a href="https://fortune.com/2026/01/23/deepmind-demis-hassabis-anthropic-dario-amodei-yann-lecun-ai-davos/">fortune.com</a></li>
+  <li>Gary Marcus u. a.: Statistical approximation ≠ general intelligence: <a href="https://garymarcus.substack.com/p/rumors-of-agis-arrival-have-been">substack</a></li>
+ </ul>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const softmax=(a,T=1)=>{const e=a.map(x=>Math.exp(x/T)),s=e.reduce((p,q)=>p+q,0);return e.map(x=>x/s)};
+
+/* Hero: nächstes Wort */
+const sets=[
+ {p:'Die Hauptstadt von Frankreich ist',w:['Paris','eine','die','nicht','Lyon','Banane'],l:[3.4,2.0,1.6,1.1,0.6,-3]},
+ {p:'Der Himmel ist heute',w:['blau','grau','wolkenlos','schön','klar','Banane'],l:[2.2,1.9,1.5,1.4,1.2,-3]},
+ {p:'Es war einmal ein',w:['König','kleines','Mann','armer','Müller','Banane'],l:[2.6,2.1,1.6,1.4,0.9,-3]}];
+let si=0;
+const drawP=()=>{const s=sets[si],T=+$('temp').value,pr=softmax(s.l,T);$('tv').textContent=T.toFixed(1);
+ $('pr').firstChild.textContent=s.p+' ';
+ $('probs').innerHTML=s.w.map((w,i)=>`<div class="row"><span>${esc(w)}</span><div class="bar" style="width:${Math.max(pr[i]*100,.5)}%"></div><b>${(pr[i]*100).toFixed(pr[i]<.01?1:0)} %</b></div>`).join('')};
+$('temp').addEventListener('input',drawP);
+$('roll').addEventListener('click',()=>{const s=sets[si],pr=softmax(s.l,+$('temp').value);let r=Math.random(),i=0;while(i<pr.length-1&&(r-=pr[i])>0)i++;$('pick').textContent=s.w[i]});
+$('again').addEventListener('click',()=>{si=(si+1)%sets.length;$('pick').textContent='…';drawP()});
+drawP();
+
+/* Neuron */
+let ws=3,ww=-2,sun=1,wind=0;
+const drawN=()=>{const sum=ws*sun+ww*wind,f=sum>2;
+ $('sun').textContent='☀ Sonne: '+(sun?'an':'aus');$('sun').classList.toggle('on',!!sun);
+ $('wind').textContent='Wind: '+(wind?'an':'aus');$('wind').classList.toggle('on',!!wind);
+ $('ncalc').textContent=`${ws} × ${sun} + (${ww}) × ${wind} = ${sum}  (Schwelle 2)`;
+ $('nout').textContent=f?'🚲 Feuert: Radfahren!':'✋ Feuert nicht: kein Rad';$('nout').style.color=f?'var(--green)':'var(--red)'};
+$('sun').addEventListener('click',()=>{sun=1-sun;drawN()});$('wind').addEventListener('click',()=>{wind=1-wind;drawN()});
+$('learn').addEventListener('click',()=>{const f=ws*sun+ww*wind>2,want=$('want').checked;
+ if(f===want){$('nmsg').textContent='Das Neuron liegt schon richtig, nichts zu ändern.';return}
+ const d=want?1:-1;if(sun)ws+=d;if(wind)ww+=d;$('nmsg').textContent=`Gewichte angepasst: Sonne ${ws}, Wind ${ww}.`;drawN()});
+$('nreset').addEventListener('click',()=>{ws=3;ww=-2;$('nmsg').textContent='';drawN()});
+drawN();
+
+/* XOR */
+let a=0,b=0;
+const drawX=()=>{const h1=a+b>=.5?1:0,h2=a+b>=1.5?1:0,o=h1-h2>=.5?1:0;
+ $('s1').textContent='Schalter unten: '+(a?'an':'aus');$('s1').classList.toggle('on',!!a);
+ $('s2').textContent='Schalter oben: '+(b?'an':'aus');$('s2').classList.toggle('on',!!b);
+ const n=(x,y,on,t)=>`<circle cx="${x}" cy="${y}" r="22" fill="${on?'#e6261f':'none'}" stroke="currentColor" stroke-width="3"/><text x="${x}" y="${y+44}" text-anchor="middle" font-size="12" fill="currentColor">${t}</text>`;
+ $('xor').innerHTML=`<g stroke="currentColor" stroke-width="2" opacity=".5"><line x1="40" y1="45" x2="160" y2="40"/><line x1="40" y1="45" x2="160" y2="120"/><line x1="40" y1="125" x2="160" y2="40"/><line x1="40" y1="125" x2="160" y2="120"/><line x1="180" y1="40" x2="290" y2="80"/><line x1="180" y1="120" x2="290" y2="80"/></g>`+
+ n(30,45,a,'unten')+n(30,125,b,'oben')+n(170,40,h1,'mind. einer?')+n(170,120,h2,'beide?')+
+ `<circle cx="300" cy="80" r="26" fill="${o?'#ffb400':'none'}" stroke="currentColor" stroke-width="3"/><text x="300" y="128" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">Licht ${o?'an':'aus'}</text>`};
+$('s1').addEventListener('click',()=>{a=1-a;drawX()});$('s2').addEventListener('click',()=>{b=1-b;drawX()});
+drawX();
+
+/* Gradientenabstieg */
+let w=1,hist=[1];
+const L=w=>(2*w-6)**2;
+const gd=$('gd');
+const drawG=()=>{const W=gd.clientWidth||320,H=200,x=v=>(v+3)/12*W,y=v=>H-14-Math.min(v,64)/64*(H-30);
+ let d='';for(let v=-3;v<=9;v+=.1)d+=(d?'L':'M')+x(v).toFixed(1)+' '+y(L(v)).toFixed(1);
+ const path=hist.map((v,i)=>(i?'L':'M')+x(v).toFixed(1)+' '+y(L(v)).toFixed(1)).join('');
+ gd.innerHTML=`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3" opacity=".5"/><path d="${path}" fill="none" stroke="#e6261f" stroke-width="2" stroke-dasharray="4 4"/><line x1="${x(3)}" x2="${x(3)}" y1="${H-14}" y2="${H}" stroke="#00a05a" stroke-width="3"/><text x="${x(3)+6}" y="${H-2}" font-size="12" fill="currentColor">Ziel w = 3</text><circle cx="${x(Math.max(-3,Math.min(9,w)))}" cy="${y(L(w))}" r="10" fill="#e6261f"/>`;
+ const out=2*w,e=L(w);
+ $('gdtxt').textContent=`Gewicht ${w.toFixed(2)} → Ausgabe ${out.toFixed(2)} → Fehler ${e<0.01?e.toFixed(4):e.toFixed(2)}`+(Math.abs(w)>9?'  (weit über das Ziel geschossen!)':'')};
+new ResizeObserver(drawG).observe(gd);
+$('lr').addEventListener('input',()=>$('lrv').textContent=(+$('lr').value).toFixed(2));
+$('gstep').addEventListener('click',()=>{const g=4*(2*w-6);w=w-(+$('lr').value)*g;hist.push(w);drawG()});
+$('greset').addEventListener('click',()=>{w=1;hist=[1];drawG()});
+
+/* Tokens */
+const toks=[['Haus'],['König','s','tochter'],['Erd','be','ere'],['Donau','dampf','schiff','fahrts','gesellschaft'],['12','.','345']];
+const tc=['#0a5cff','#e6261f','#00a05a','#ffb400','#7a3ff2'];
+$('tok').innerHTML=toks.map(t=>`<div style="margin:8px 0;display:flex;flex-wrap:wrap;gap:4px">${t.map((p,i)=>`<span style="background:${tc[i%5]};color:${i%5==3?'#14161a':'#fff'};padding:4px 8px;border-radius:8px;font-weight:600">${esc(p)}</span>`).join('')}<span class="mute" style="align-self:center;margin-left:6px">${t.length} Token${t.length>1?'s':''}</span></div>`).join('');
+
+/* Attention */
+const att={park:{w:['ich','sitze','im Park'],k:[[0,0],[0,1],[2,0]],m:'„Bank“ rückt Richtung Holz und Sitzen: eine Parkbank.'},geld:{w:['ich','bringe','mein Geld'],k:[[0,0],[0,1],[1.8,0.4]],m:'„Bank“ rückt Richtung Konto und Zinsen: ein Geldinstitut.'}};
+const drawA=s=>{const d=att[s],q=[2,1],sc=d.k.map(k=>k[0]*q[0]+k[1]*q[1]),p=softmax(sc);
+ $('att').innerHTML=d.w.map((w,i)=>`<div class="row"><span>${esc(w)}</span><div class="bar" style="width:${Math.max(p[i]*100,1)}%"></div><b>${(p[i]*100).toFixed(1)} %</b></div>`).join('');
+ $('attm').textContent=d.m;$('aPark').classList.toggle('on',s=='park');$('aGeld').classList.toggle('on',s=='geld')};
+$('aPark').addEventListener('click',()=>drawA('park'));$('aGeld').addEventListener('click',()=>drawA('geld'));
+drawA('park');
+
+/* Diffusion */
+const cv=$('dif'),cx=cv.getContext('2d');
+const off=document.createElement('canvas');off.width=600;off.height=300;const oc=off.getContext('2d');
+oc.font='800 230px Figtree, sans-serif';oc.textAlign='center';oc.textBaseline='middle';oc.fillText('KI',300,160);
+const img=oc.getImageData(0,0,600,300).data,pts=[];
+for(let i=0;pts.length<1500&&i<200000;i++){const x=Math.random()*600|0,y=Math.random()*300|0;if(img[(y*600+x)*4+3]>128)pts.push([x,y,Math.random()*600,Math.random()*300])}
+let t=1,anim=0;
+const drawD=()=>{cx.clearRect(0,0,600,300);cx.fillStyle=getComputedStyle(document.body).color;const s=Math.sqrt(t),r=Math.sqrt(1-t);
+ for(const p of pts){const x=p[0]*(1-s)+p[2]*s+((p[2]*7)%13-6)*s*r*3,y=p[1]*(1-s)+p[3]*s+((p[3]*5)%11-5)*s*r*3;cx.fillRect(x,y,3,3)}
+ $('dtv').textContent=Math.round(t*100)+' %';$('dt').value=Math.round(t*100)};
+const go=to=>{cancelAnimationFrame(anim);const red=matchMedia('(prefers-reduced-motion:reduce)').matches;if(red){t=to;drawD();return}
+ const step=()=>{if(Math.abs(to-t)<0.011){t=to;drawD();return}t+=to>t?0.01:-0.01;drawD();anim=requestAnimationFrame(step)};step()};
+$('dt').addEventListener('input',()=>{cancelAnimationFrame(anim);t=$('dt').value/100;drawD()});
+$('dgo').addEventListener('click',()=>go(0));$('dno').addEventListener('click',()=>go(1));
+drawD();
+
+/* Superintelligenz: Belege */
+const pro=[
+ {d:'20. Nov. 2026 · Messinstitut METR',h:'KI schafft immer längere Aufgaben am Stück',
+  t:'METR misst, wie lange ein menschlicher Profi für eine Aufgabe bräuchte, die eine KI in jedem zweiten Versuch allein schafft. Dieser Wert verdoppelt sich derzeit etwa alle 3,6 Monate. Bei den besten Modellen liegt er auf einem Teil der Tests schon bei bis zu rund 27 Stunden.',
+  ex:'27 Stunden sind mehr als drei volle Arbeitstage eines Profis, etwa ein größerer Programmierauftrag. Geht der Trend so weiter, passen in ein Jahr gut drei Verdopplungen (×2, ×4, ×8 …), zusammen etwa das Zehnfache. Das ist eine Hochrechnung, keine Vorhersage.',
+  w:'Forschung besteht aus langen Aufgaben. Wer nur Minuten-Aufgaben schafft, kann keine Forschung übernehmen, wer tagelange schafft, vielleicht schon.'},
+ {d:'Nov. 2026 · OpenAI',h:'Die KI erledigt doppelt so viele Forschungsaufgaben wie im Frühjahr',
+  t:'OpenAI testet seine Modelle an echten Aufgaben aus der eigenen KI-Forschung. Bei Aufgaben, für die ein Forscher 2 bis 4 Stunden braucht, löste die KI im März 23 von 100 allein, im Oktober 46 von 100. Bei 4 bis 8 Stunden langen Aufgaben stieg der Wert von 13 auf 35.',
+  ex:'Stell dir eine Forscherin vor, die einen halben Arbeitstag für eine Aufgabe braucht. Im Frühjahr hätte die KI jede vierte solche Aufgabe allein geschafft, im Herbst fast jede zweite, in nur sieben Monaten.',
+  w:'Deshalb stuft OpenAI sein Modell GPT-6.2 Astra als erstes veröffentlichtes Modell auf seiner Warnstufe „High“ für KI-Selbstverbesserung ein. Das ist die niedrigere von zwei Stufen.'},
+ {d:'10. Nov. 2026 · Anthropic',h:'Ein KI-Labor sagt: Wir haben die Schwelle zur automatisierten Forschung erreicht',
+  t:'Anthropic, die Firma hinter Claude, hat vorab eine Schwelle festgelegt, ab der KI einen großen Teil ihrer eigenen Weiterentwicklung übernehmen kann. Im November erklärte die Firma, diese Schwelle sei erreicht, mit Blick auf die nächsten Modelle. Das aktuelle Modell allein überschreitet sie noch nicht.',
+  ex:'Nach eigenen Angaben leitete Claude im Februar 2026 weniger als 1 von 100 Entwicklungsaufgaben, im August rund 26 von 100. Über 90 % des neu geschriebenen Codes stammen von Claude.',
+  w:'Hier entsteht der Kreislauf „KI baut bessere KI“. Wichtig: Anthropic betont, Claude solle künftige Modelle nicht ohne sinnvolle menschliche Aufsicht entwerfen. Die Zahlen stammen von der Firma selbst.'},
+ {d:'5. Nov. 2026 · Messinstitut METR',h:'Ein unabhängiges Institut misst: Die Forschung läuft etwa doppelt so schnell',
+  t:'METR hat untersucht, wie schnell Anthropic bei klar beschriebenen Entwicklungsaufgaben vorankommt. Ergebnis: etwa doppelt so schnell wie vorher. Rund 80 % dieser Beschleunigung schreibt METR der KI zu.',
+  ex:'Was ein Team früher in einem Jahr geschafft hätte, schafft es bei solchen Aufgaben jetzt in etwa einem halben Jahr. Die Schätzung ist unsicher: Der Faktor liegt irgendwo zwischen 1,5 und 2,8.',
+  w:'Es ist eine der ersten Messungen von außen, die nicht nur von der Firma selbst kommt. Sie war für viele Prognostiker der wichtigste Grund, ihre Erwartungen vorzuziehen.'},
+ {d:'Juli 2026 · Mathematik-Olympiade',h:'KI löst alle sechs Aufgaben des schwersten Schülerwettbewerbs',
+  t:'Bei der Internationalen Mathematik-Olympiade gibt es sechs extrem schwere Beweisaufgaben, zusammen 42 Punkte. 2026 erreichten erstmals mehrere KI-Systeme die volle Punktzahl, nachdem die Aufgaben veröffentlicht waren.',
+  ex:'Die Entwicklung in drei Jahren: 2024 löste eine KI vier von sechs Aufgaben (Silber), 2025 fünf (Gold), 2026 alle sechs. Von den menschlichen Teilnehmern schaffen die volle Punktzahl jedes Jahr nur eine Handvoll.',
+  w:'Es zeigt, wie schnell KI in Bereichen besser wird, in denen man Ergebnisse automatisch prüfen kann. Genau so wird sie trainiert (siehe Station 14).'},
+ {d:'10. Nov. 2026 · AI Futures Project',h:'Bekannte Prognostiker erwarten den übermenschlichen KI-Forscher schon 2027',
+  t:'Die Gruppe um den früheren OpenAI-Forscher Daniel Kokotajlo schrieb 2025 das bekannte Zukunftsszenario „AI 2027“. Ihre sechs Prognostiker schätzen jetzt im Median, dass eine KI zwischen Mai und November 2027 KI-Forschung besser kann als die besten Menschen.',
+  ex:'Anfang 2026 hatte die Gruppe ihre Schätzungen noch nach hinten geschoben, auf etwa 2029 bis 2032. Kokotajlo selbst zog seine Schätzung jetzt von Dezember 2028 auf Mai 2027 vor, also um rund eineinhalb Jahre.',
+  w:'Ein übermenschlicher KI-Forscher gilt in diesen Szenarien als letzter Schritt vor einer Superintelligenz. Es bleibt aber eine Prognose, keine Tatsache.'}];
+const con=[
+ ['Forschungsurteil fehlt','Menschen liefern weiterhin den Großteil von Forschungsgeschmack und Urteilsvermögen. METR findet, dass KI bei urteilslastigen Aufgaben hinterherhinkt.'],
+ ['Keine klare Explosion in den Daten','Öffentliche Messgrößen steigen bisher eher gleichmäßig. Auch METR sieht über die getesteten Spitzenmodelle keine deutliche Beschleunigung.'],
+ ['KI-Forschungsartikel abgelehnt','In einem Test schrieben Agenten eigene KI-Forschungsarbeiten. Beide wurden abgelehnt: Die Technik beherrschten sie, an entscheidenden Teilen des Forschungsprozesses scheiterten sie.'],
+ ['Andere Erklärungen','Ein Teil des Tempos könnte schlicht von mehr Geld und Rechenleistung kommen. Viele Zahlen stammen von den Firmen selbst und sind nicht öffentlich überprüfbar.'],
+ ['Prominente Skeptiker','Yann LeCun meint, Sprachmodelle führten nicht zur Superintelligenz, die komme womöglich „nicht zu meinen Lebzeiten“. Demis Hassabis sagte Anfang 2026, heutige Systeme seien von menschenähnlicher AGI noch weit entfernt. Gary Marcus warnt, Erfolge in Tests würden mit allgemeiner Intelligenz verwechselt.'],
+ ['Physische Grenzen','Strom, Rechenzentren und Chips lassen sich nicht beliebig schnell bauen. Solche Engpässe waren ein Grund, warum Prognosen zwischenzeitlich nach hinten rückten.']];
+$('pro').innerHTML=pro.map(c=>`<article style="--k:var(--green)"><small>${esc(c.d)}</small><h4>${esc(c.h)}</h4><p>${esc(c.t)}</p><p class="exb"><b>Beispiel:</b> ${esc(c.ex)}</p><p><b>Warum das wichtig ist:</b> ${esc(c.w)}</p></article>`).join('');
+$('con').innerHTML=con.map(([h,t])=>`<article style="--k:var(--red)"><h4>${esc(h)}</h4><p>${esc(t)}</p></article>`).join('');
+
+/* Prognosen */
+const fc=[['AI-Futures-Prognostiker (Nov. 2026)','übermenschlicher KI-Forscher',2027.5],['Sam Altman, OpenAI (Feb. 2026)','frühe Superintelligenz',2028],['OpenAI-Ziel','automatisierter KI-Forscher',2028.2],['AI-Futures-Modell (Dez. 2025)','Superintelligenz',2034.5],['Expertenumfrage (2024)','volle Automatisierung',2052],['Yann LeCun (2026)','Superintelligenz, „vielleicht nicht zu meinen Lebzeiten“',2060]];
+const pos=y=>Math.min(100,(y-2026)/34*100);
+$('fc').innerHTML=fc.map(([w,what,y])=>`<div style="margin:12px 0"><div style="font-size:15px"><b>${esc(w)}</b> · ${esc(what)}</div><div style="position:relative;height:18px;background:var(--line);border-radius:9px;margin-top:4px"><div style="position:absolute;left:0;top:0;bottom:0;width:${pos(y)}%;background:var(--green);border-radius:9px;opacity:.35"></div><div style="position:absolute;left:calc(${pos(y)}% - 9px);top:0;width:18px;height:18px;border-radius:50%;background:var(--green)"></div></div></div>`).join('')+
+ `<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>2026</span><span>2035</span><span>2045</span><span>2060+</span></div>`;
+
+/* Quiz */
+const Q=[
+ ['Was macht ein Sprachmodell im Kern?',['Es sucht Antworten in einer Datenbank','Es sagt das nächste Token voraus','Es versteht Sätze wie ein Mensch'],1,'Ein Sprachmodell gibt für jedes mögliche Token eine Wahrscheinlichkeit aus und wählt eines, immer wieder.'],
+ ['Wo steckt das Wissen eines neuronalen Netzes?',['In Milliarden Zahlen (Gewichten)','In gespeicherten Texten','In Regeln, die Programmierer schreiben'],0,'Kein einzelnes Gewicht bedeutet etwas Lesbares. Das Wissen ist über alle Zahlen verteilt.'],
+ ['Was passiert bei einer zu großen Lernrate?',['Das Netz lernt schneller und genauer','Der Schritt schießt über das Ziel hinaus','Das Netz hört auf zu lernen'],1,'Wer im Nebel zu große Sprünge macht, landet am gegenüberliegenden Hang. Probier es bei Station 4.'],
+ ['Warum zählten Sprachmodelle lange die R in „Erdbeere“ falsch?',['Weil sie nur Tokens sehen, keine Buchstaben','Weil sie kein Deutsch können','Weil Zählen verboten ist'],0,'Das Modell sieht Nummern von Wortstücken. Darin steht nicht, wie man sie buchstabiert.'],
+ ['Wofür steht das T in ChatGPT?',['Text','Transformer','Turing'],1,'Der Transformer von 2017 besteht im Kern aus Aufmerksamkeit: Jedes Wort schaut auf die anderen.'],
+ ['Was regelt die Temperatur?',['Wie heiß die Chips werden','Wie viel Zufall beim Wählen des nächsten Tokens im Spiel ist','Wie lang die Antwort wird'],1,'Niedrige Temperatur: fast immer der Favorit. Hohe: auch Außenseiter kommen dran.'],
+ ['Warum erfinden Chatbots manchmal Quellen?',['Sie wollen lügen','Sie erzeugen plausible Fortsetzungen, nicht geprüfte Wahrheit','Das Internet ist voller falscher Urteile'],1,'Plausibel ist nicht dasselbe wie wahr. Prüfe Namen, Zahlen, Zitate und Quellen selbst.'],
+ ['Welches Signal gilt 2026 als wichtigster Hinweis auf eine mögliche Superintelligenz?',['Chatbots klingen freundlicher','KI übernimmt einen wachsenden Teil der KI-Forschung selbst','Mehr Menschen nutzen KI'],1,'Wenn KI bessere KI baut, könnte sich der Fortschritt selbst beschleunigen. Ob das wirklich passiert, ist umstritten.']];
+let got=0,done=0;
+$('qz').innerHTML=Q.map(([q,o],i)=>`<div class="q" data-i="${i}"><p>${i+1}. ${esc(q)}</p><div class="opts">${o.map((x,j)=>`<button data-j="${j}">${esc(x)}</button>`).join('')}</div><p class="ex" hidden></p></div>`).join('');
+$('qz').addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;const box=bt.closest('.q');if(box.dataset.done)return;
+ const i=+box.dataset.i,j=+bt.dataset.j,ok=j===Q[i][2];box.dataset.done=1;done++;if(ok)got++;
+ bt.classList.add(ok?'ok':'no');if(!ok)box.querySelector(`[data-j="${Q[i][2]}"]`).classList.add('ok');
+ const ex=box.querySelector('.ex');ex.hidden=false;ex.textContent=(ok?'Richtig! ':'Nicht ganz. ')+Q[i][3];
+ $('score').textContent=`${got} von ${done} richtig`+(done===Q.length?(got>=7?' – Endstation erreicht, stark!':' – fahr die Strecke ruhig noch einmal ab.'):'')});
+}
+</script>
+</body>
+</html>
